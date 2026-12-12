@@ -1,0 +1,57 @@
+# Release catalogue for the fault-injection benchmark.
+# Every release is the same service build retagged per release, plus its own
+# model artifact and (for bad releases) one fault from service/app/faults.py.
+# offline_mae_s is the MAE each release scores on the calibration block
+# (artifacts/calibration.json); the baseline scores 216.5 s.
+
+baseline:
+  name: baseline
+  model: baseline
+  fault: none
+
+releases:
+  - name: noop-rebuild
+    expect: good
+    model: baseline
+    fault: none
+    story: Same model and code, rebuilt and redeployed. An A/A test of the pipeline.
+  - name: retrain-feb
+    expect: good
+    model: retrain_feb
+    fault: none
+    story: Routine monthly retrain on February 2024 trips. Slightly better offline.
+  - name: tuned-hgb
+    expect: good
+    model: tuned
+    fault: none
+    story: Same January data, twice the trees and leaves. Marginally better offline.
+  - name: crash-zero-passengers
+    expect: bad
+    model: baseline
+    fault: crash_zero_passengers
+    story: Refactor divides by passenger_count. About 1% of real trips log 0 passengers and get a 500.
+  - name: slow-upstream
+    expect: bad
+    model: baseline
+    fault: slow_upstream
+    story: New blocking call to a zone-enrichment service on the request path (about 120 ms median).
+  - name: shuffled-labels
+    expect: bad
+    model: shuffled
+    fault: none
+    story: Training pipeline bug shuffled the target column. The artifact is valid and serves fine, but predictions are noise around the mean.
+  - name: km-units
+    expect: bad
+    model: baseline
+    fault: km_units
+    story: Distance converted to kilometres before scoring; the model was trained on miles.
+  - name: utc-hour
+    expect: bad
+    model: baseline
+    fault: utc_hour
+    story: Pickup hour derived as if timestamps were UTC, shifting the hour by 4 to 5.
+  - name: swapped-locations
+    expect: bad
+    model: baseline
+    fault: swapped_locations
+    story: Refactor swaps the pickup and dropoff zone columns. Costs about 10% MAE offline, the subtlest fault here.

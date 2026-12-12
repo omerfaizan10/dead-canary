@@ -1,0 +1,10 @@
+# argo/argo-rollouts chart, pinned in the Makefile.
+installCRDs: true
+dashboard:
+  enabled: false
+controller:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi

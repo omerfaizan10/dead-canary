@@ -1,0 +1,95 @@
+# Canary analysis. Both templates run in the background for the whole canary and
+# compare the latest ReplicaSet (canary) with the stable one by pod-template hash.
+# A metric fails the rollout after two failed measurements (failureLimit: 1).
+# Empty query results (not enough traffic yet) count as passing; each query gates
+# on a minimum sample size so early noise cannot trigger a rollback.
+#
+# Model-quality thresholds come from training/calibrate.py (artifacts/calibration.json):
+#   prediction shift 0.17  max(null p99.9, monthly-retrain p99.9) of |mean log pred diff|
+#   quality      0.032     null p99.9 of canary minus stable mean absolute log error
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: system-health
+spec:
+  args:
+    - name: canary-hash
+    - name: stable-hash
+    - name: prometheus
+      value: http://prometheus-server.monitoring.svc.cluster.local:80
+  metrics:
+    # Client-observed non-200 share for the canary over 2 minutes, once it has served 200 requests.
+    - name: error-rate
+      interval: 15s
+      failureLimit: 1
+      successCondition: len(result) == 0 || isNaN(result[0]) || result[0] <= 0.005
+      provider:
+        prometheus:
+          address: "{{args.prometheus}}"
+          timeout: 10
+          query: |
+            (
+              sum(increase(dc_replay_responses_total{pod_hash="{{args.canary-hash}}",code!="200"}[2m]))
+              /
+              sum(increase(dc_replay_responses_total{pod_hash="{{args.canary-hash}}"}[2m]))
+            )
+            and on() (sum(increase(dc_replay_responses_total{pod_hash="{{args.canary-hash}}"}[2m])) >= 200)
+    # Server-side p95 latency difference, canary minus stable, in seconds.
+    - name: latency-p95-delta
+      interval: 15s
+      failureLimit: 1
+      successCondition: len(result) == 0 || isNaN(result[0]) || result[0] <= 0.05
+      provider:
+        prometheus:
+          address: "{{args.prometheus}}"
+          timeout: 10
+          query: |
+            histogram_quantile(0.95, sum by (le) (rate(dc_request_latency_seconds_bucket{rollouts_pod_template_hash="{{args.canary-hash}}"}[1m])))
+            -
+            histogram_quantile(0.95, sum by (le) (rate(dc_request_latency_seconds_bucket{rollouts_pod_template_hash="{{args.stable-hash}}"}[1m])))
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: model-quality
+spec:
+  args:
+    - name: canary-hash
+    - name: stable-hash
+    - name: prometheus
+      value: http://prometheus-server.monitoring.svc.cluster.local:80
+  metrics:
+    # Label-free early signal: how far the canary's predictions moved relative to
+    # stable on the same live traffic (absolute difference of mean log prediction).
+    - name: prediction-shift
+      interval: 15s
+      failureLimit: 1
+      successCondition: len(result) == 0 || isNaN(result[0]) || result[0] <= 0.17
+      provider:
+        prometheus:
+          address: "{{args.prometheus}}"
+          timeout: 10
+          query: |
+            abs(
+              max(dc_window_pred_mean_log{pod_hash="{{args.canary-hash}}"})
+              -
+              max(dc_window_pred_mean_log{pod_hash="{{args.stable-hash}}"})
+            )
+            and on() (max(dc_window_predictions{pod_hash="{{args.canary-hash}}"}) >= 500)
+    # Delayed-label accuracy: canary minus stable mean absolute log error on trips
+    # whose true duration has arrived in the last 3 minutes.
+    - name: delayed-label-quality
+      interval: 15s
+      failureLimit: 1
+      successCondition: len(result) == 0 || isNaN(result[0]) || result[0] <= 0.032
+      provider:
+        prometheus:
+          address: "{{args.prometheus}}"
+          timeout: 10
+          query: |
+            (
+              max(dc_window_male{pod_hash="{{args.canary-hash}}"})
+              -
+              max(dc_window_male{pod_hash="{{args.stable-hash}}"})
+            )
+            and on() (max(dc_window_labels{pod_hash="{{args.canary-hash}}"}) >= 500)

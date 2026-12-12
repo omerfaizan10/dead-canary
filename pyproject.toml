@@ -1,0 +1,18 @@
+[project]
+name = "dead-canary"
+version = "0.1.0"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N"]
+ignore = ["B008", "N803", "N806"]  # X for feature matrices is the ML convention
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "data", "export", "calibrate", "replayer", "run_bench", "summarize", "conftest"]

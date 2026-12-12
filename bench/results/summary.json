@@ -1,0 +1,222 @@
+{
+  "tag": "final",
+  "total_runs": 27,
+  "valid_runs": 27,
+  "harness_errors": 0,
+  "bad_runs": 18,
+  "good_runs": 9,
+  "detection_rate_pct": 77.8,
+  "false_rollback_rate_pct": 0.0,
+  "median_detect_s": 83.8,
+  "median_time_to_rollback_s": 92.8,
+  "median_traffic_exposed_pct": 20.1,
+  "max_traffic_exposed_pct": 28.09,
+  "median_time_to_promote_s": 252.9,
+  "thresholds": {
+    "prediction_shift": 0.169,
+    "prediction_shift_null_p999": 0.1061,
+    "prediction_shift_retrain_p999": 0.1688,
+    "male_diff": 0.032
+  },
+  "releases": [
+    {
+      "name": "noop-rebuild",
+      "expect": "good",
+      "story": "Same model and code, rebuilt and redeployed. An A/A test of the pipeline.",
+      "offline_mae_s": 216.5,
+      "runs": 3,
+      "valid_runs": 3,
+      "rolled_back": 0,
+      "promoted": 3,
+      "caught_by": [],
+      "median_detect_s": null,
+      "median_time_to_rollback_s": null,
+      "median_traffic_exposed_pct": null,
+      "median_canary_responses": null,
+      "median_time_to_promote_s": 252.9,
+      "run_files": [
+        "noop-rebuild-1.json",
+        "noop-rebuild-2.json",
+        "noop-rebuild-3.json"
+      ]
+    },
+    {
+      "name": "retrain-feb",
+      "expect": "good",
+      "story": "Routine monthly retrain on February 2024 trips. Slightly better offline.",
+      "offline_mae_s": 203.8,
+      "runs": 3,
+      "valid_runs": 3,
+      "rolled_back": 0,
+      "promoted": 3,
+      "caught_by": [],
+      "median_detect_s": null,
+      "median_time_to_rollback_s": null,
+      "median_traffic_exposed_pct": null,
+      "median_canary_responses": null,
+      "median_time_to_promote_s": 260.2,
+      "run_files": [
+        "retrain-feb-1.json",
+        "retrain-feb-2.json",
+        "retrain-feb-3.json"
+      ]
+    },
+    {
+      "name": "tuned-hgb",
+      "expect": "good",
+      "story": "Same January data, twice the trees and leaves. Marginally better offline.",
+      "offline_mae_s": 212.4,
+      "runs": 3,
+      "valid_runs": 3,
+      "rolled_back": 0,
+      "promoted": 3,
+      "caught_by": [],
+      "median_detect_s": null,
+      "median_time_to_rollback_s": null,
+      "median_traffic_exposed_pct": null,
+      "median_canary_responses": null,
+      "median_time_to_promote_s": 252.7,
+      "run_files": [
+        "tuned-hgb-1.json",
+        "tuned-hgb-2.json",
+        "tuned-hgb-3.json"
+      ]
+    },
+    {
+      "name": "crash-zero-passengers",
+      "expect": "bad",
+      "story": "Refactor divides by passenger_count. About 1% of real trips log 0 passengers and get a 500.",
+      "offline_mae_s": 216.5,
+      "runs": 3,
+      "valid_runs": 3,
+      "rolled_back": 3,
+      "promoted": 0,
+      "caught_by": [
+        "error-rate"
+      ],
+      "median_detect_s": 56.9,
+      "median_time_to_rollback_s": 62.0,
+      "median_traffic_exposed_pct": 20.4,
+      "median_canary_responses": 509,
+      "median_time_to_promote_s": null,
+      "run_files": [
+        "crash-zero-passengers-1.json",
+        "crash-zero-passengers-2.json",
+        "crash-zero-passengers-3.json"
+      ]
+    },
+    {
+      "name": "slow-upstream",
+      "expect": "bad",
+      "story": "New blocking call to a zone-enrichment service on the request path (about 120 ms median).",
+      "offline_mae_s": 216.5,
+      "runs": 3,
+      "valid_runs": 3,
+      "rolled_back": 3,
+      "promoted": 0,
+      "caught_by": [
+        "latency-p95-delta"
+      ],
+      "median_detect_s": 23.4,
+      "median_time_to_rollback_s": 28.9,
+      "median_traffic_exposed_pct": 19.4,
+      "median_canary_responses": 233,
+      "median_time_to_promote_s": null,
+      "run_files": [
+        "slow-upstream-1.json",
+        "slow-upstream-2.json",
+        "slow-upstream-3.json"
+      ]
+    },
+    {
+      "name": "shuffled-labels",
+      "expect": "bad",
+      "story": "Training pipeline bug shuffled the target column. The artifact is valid and serves fine, but predictions are noise around the mean.",
+      "offline_mae_s": 536.7,
+      "runs": 3,
+      "valid_runs": 3,
+      "rolled_back": 3,
+      "promoted": 0,
+      "caught_by": [
+        "delayed-label-quality"
+      ],
+      "median_detect_s": 99.6,
+      "median_time_to_rollback_s": 105.7,
+      "median_traffic_exposed_pct": 20.1,
+      "median_canary_responses": 844,
+      "median_time_to_promote_s": null,
+      "run_files": [
+        "shuffled-labels-1.json",
+        "shuffled-labels-2.json",
+        "shuffled-labels-3.json"
+      ]
+    },
+    {
+      "name": "km-units",
+      "expect": "bad",
+      "story": "Distance converted to kilometres before scoring; the model was trained on miles.",
+      "offline_mae_s": 329.2,
+      "runs": 3,
+      "valid_runs": 3,
+      "rolled_back": 3,
+      "promoted": 0,
+      "caught_by": [
+        "prediction-shift"
+      ],
+      "median_detect_s": 88.3,
+      "median_time_to_rollback_s": 98.4,
+      "median_traffic_exposed_pct": 20.0,
+      "median_canary_responses": 808,
+      "median_time_to_promote_s": null,
+      "run_files": [
+        "km-units-1.json",
+        "km-units-2.json",
+        "km-units-3.json"
+      ]
+    },
+    {
+      "name": "utc-hour",
+      "expect": "bad",
+      "story": "Pickup hour derived as if timestamps were UTC, shifting the hour by 4 to 5.",
+      "offline_mae_s": 277.2,
+      "runs": 3,
+      "valid_runs": 3,
+      "rolled_back": 2,
+      "promoted": 1,
+      "caught_by": [
+        "prediction-shift"
+      ],
+      "median_detect_s": 83.0,
+      "median_time_to_rollback_s": 92.2,
+      "median_traffic_exposed_pct": 19.7,
+      "median_canary_responses": 722.5,
+      "median_time_to_promote_s": 244.5,
+      "run_files": [
+        "utc-hour-1.json",
+        "utc-hour-2.json",
+        "utc-hour-3.json"
+      ]
+    },
+    {
+      "name": "swapped-locations",
+      "expect": "bad",
+      "story": "Refactor swaps the pickup and dropoff zone columns. Costs about 10% MAE offline, the subtlest fault here.",
+      "offline_mae_s": 238.7,
+      "runs": 3,
+      "valid_runs": 3,
+      "rolled_back": 0,
+      "promoted": 3,
+      "caught_by": [],
+      "median_detect_s": null,
+      "median_time_to_rollback_s": null,
+      "median_traffic_exposed_pct": null,
+      "median_canary_responses": null,
+      "median_time_to_promote_s": 262.3,
+      "run_files": [
+        "swapped-locations-1.json",
+        "swapped-locations-2.json",
+        "swapped-locations-3.json"
+      ]
+    }
+  ]
+}

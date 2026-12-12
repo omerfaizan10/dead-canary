@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dead-canary
+resources:
+  - namespace.yaml
+  - analysis-templates.yaml
+  - predictor-rollout.yaml
+  - services.yaml
+  - replayer.yaml
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: dead-canary
+    includeSelectors: false
