@@ -147,5 +147,5 @@ training/      data download, training, npz export, threshold calibration
 deploy/        kind config, Helm values, Kustomize base (Rollout, AnalysisTemplates, Services)
 bench/         release catalogue, per-release image build, harness, summary, UI export
 tests/         unit, parity, service, monitor and manifest tests
-ui/            Next.js results page (port 3108)
+ui/            Next.js site (port 3108): overview, run replays, faults, thresholds, pipeline
 ```
